@@ -5,7 +5,8 @@ import { Pessoa } from 'src/pessoas/entities/pessoa.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { HashingService } from './hashing/hash.service';
 import jwtConfig from './config/jwt.config';
-import type { ConfigType } from '@nestjs/config';
+import { ConfigType } from '@nestjs/config';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class AuthService {
@@ -15,7 +16,8 @@ export class AuthService {
     private readonly hashingService: HashingService,
     
     @Inject(jwtConfig.KEY)
-    private readonly jwtConfiguration: ConfigType<typeof jwtConfig> 
+    private readonly jwtConfiguration: ConfigType<typeof jwtConfig>,
+    private readonly jwtService: JwtService,
   ) {}
 
   async login(loginDto: LoginDto) {
@@ -35,8 +37,21 @@ export class AuthService {
     if (!passwordIsValid) {
       throw new UnauthorizedException('Senha inválida');
     }
+    const accessToken = await this.jwtService.signAsync(
+      {
+        sub: pessoa.id,
+        email: pessoa.email
+      },
+      {
+        audience: this.jwtConfiguration.audience,
+        issuer: this.jwtConfiguration.issuer,
+        secret: this.jwtConfiguration.secret,
+        expiresIn: this.jwtConfiguration.jwtTtl
+      }
+    );
 
-    const { passwordHash, ...pessoaSemSenha } = pessoa;
-    return pessoaSemSenha;
+   return {
+    accessToken,
+   };
   }
 }

@@ -1,9 +1,13 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Inject } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Inject, UseGuards, Req } from '@nestjs/common';
 import { PessoasService } from './pessoas.service';
 import { CreatePessoaDto } from './dto/create-pessoa.dto';
 import { UpdatePessoaDto } from './dto/update-pessoa.dto';
 import { RecadosUtils } from 'src/recados/recados.utils';
+import { AuthTokenGuard } from 'src/auth/guards/auth-token.guard';
+import { REQUEST_TOKEN_PAYLOAD_KEY } from 'src/auth/auth.constants';
 
+
+@UseGuards(AuthTokenGuard)
 @Controller('pessoas')
 export class PessoasController {
   constructor(
@@ -18,8 +22,12 @@ export class PessoasController {
   }
 
   @Get()
-  findAll() {
-    console.log(this.recadosUtils.invertString('Guedes'));
+  findAll(@Req() req: Request) {
+    
+    //console.log(this.recadosUtils.invertString('Guedes'));
+    console.log(req[REQUEST_TOKEN_PAYLOAD_KEY]);
+    //console.log(req[REQUEST_TOKEN_PAYLOAD_KEY].id); -> mostra apenas o id
+
     return this.pessoasService.findAll();
 
   }
