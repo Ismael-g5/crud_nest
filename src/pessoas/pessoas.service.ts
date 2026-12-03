@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,6 +10,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Pessoa } from './entities/pessoa.entity';
 import { Repository } from 'typeorm';
 import { HashingService } from 'src/auth/hashing/hash.service';
+import type { TokenPayloadDto } from 'src/auth/dto/token-payload.dto';
 
 @Injectable()
 export class PessoasService {
@@ -62,19 +64,26 @@ export class PessoasService {
     return pessoa;
   }
 
-  async update(id: number, updatePessoaDto: UpdatePessoaDto) {
-    const dadosPessoa = {
-      nome: updatePessoaDto?.nome,
-      passwordHash: updatePessoaDto?.password,
-    };
-    if(updatePessoaDto?.password){
-      const passwordHash = await this.hashingService.hash(
-        updatePessoaDto.password
-        
-      );
-      dadosPessoa['passwordHash'] = passwordHash;
+  async update(
+    id: number,
+    updatePessoaDto: UpdatePessoaDto,
+    tokenPayload: TokenPayloadDto,
+  ) {
+    if (id !== tokenPayload.sub) {
+      throw new ForbiddenException('Você só pode alterar o próprio usuário');
     }
-    
+
+    const dadosPessoa: Partial<Pessoa> = {};
+
+    if (updatePessoaDto?.nome) {
+      dadosPessoa.nome = updatePessoaDto.nome;
+    }
+
+    if (updatePessoaDto?.password) {
+      dadosPessoa.passwordHash = await this.hashingService.hash(
+        updatePessoaDto.password,
+      );
+    }
 
     const pessoa = await this.pessoaRepository.preload({
       id,
@@ -88,7 +97,11 @@ export class PessoasService {
     return this.pessoaRepository.save(pessoa);
   }
 
-  async remove(id: number) {
+  async remove(id: number, tokenPayload: TokenPayloadDto) {
+    if (id !== tokenPayload.sub) {
+      throw new ForbiddenException('Você só pode apagar o próprio usuário');
+    }
+
     const pessoa = await this.findOne(id);
     return this.pessoaRepository.remove(pessoa);
   }
