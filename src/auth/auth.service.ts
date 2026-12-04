@@ -6,7 +6,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { HashingService } from './hashing/hash.service';
 import jwtConfig from './config/jwt.config';
 import { ConfigType } from '@nestjs/config';
-import { JwtModule, JwtService } from '@nestjs/jwt';
+import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class AuthService {
@@ -37,21 +37,59 @@ export class AuthService {
     if (!passwordIsValid) {
       throw new UnauthorizedException('Senha inválida');
     }
-    const accessToken = await this.jwtService.signAsync(
-      {
-        sub: pessoa.id,
-        email: pessoa.email
-      },
-      {
-        audience: this.jwtConfiguration.audience,
-        issuer: this.jwtConfiguration.issuer,
-        secret: this.jwtConfiguration.secret,
-        expiresIn: this.jwtConfiguration.jwtTtl
-      }
-    );
+    return this.gerarTokens(pessoa);
+  }
 
-   return {
-    accessToken,
-   };
+  async refresh(refreshToken: string) {
+    let payload: { sub: number; email: string; tokenType?: string };
+
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, this.opcoesDoToken());
+    } catch {
+      throw new UnauthorizedException('Refresh token inválido');
+    }
+
+    if (payload.tokenType !== 'refresh') {
+      throw new UnauthorizedException('Envie o refresh token, não o access token');
+    }
+
+    const pessoa = await this.pessoaRepository.findOneBy({
+      id: payload.sub,
+    });
+
+    if (!pessoa) {
+      throw new UnauthorizedException('Pessoa não existe');
+    }
+
+    return this.gerarTokens(pessoa);
+  }
+
+  private async gerarTokens(pessoa: Pessoa) {
+    const payload = {
+      sub: pessoa.id,
+      email: pessoa.email,
+    };
+    const base = this.opcoesDoToken();
+
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(
+        { ...payload, tokenType: 'access' },
+        { ...base, expiresIn: this.jwtConfiguration.jwtTtl },
+      ),
+      this.jwtService.signAsync(
+        { ...payload, tokenType: 'refresh' },
+        { ...base, expiresIn: this.jwtConfiguration.jwtRefreshTtl },
+      ),
+    ]);
+
+    return { accessToken, refreshToken };
+  }
+
+  private opcoesDoToken() {
+    return {
+      audience: this.jwtConfiguration.audience,
+      issuer: this.jwtConfiguration.issuer,
+      secret: this.jwtConfiguration.secret,
+    };
   }
 }

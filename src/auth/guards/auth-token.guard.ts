@@ -24,15 +24,17 @@ export class AuthTokenGuard {
     }
 
     try{
-      const payload = await this.jwtService.verifyAsync(
-        token,
-        this.jwtConfiguration,
-      );
+      const payload = await this.jwtService.verifyAsync(token, {
+        secret: this.jwtConfiguration.secret,
+        audience: this.jwtConfiguration.audience,
+        issuer: this.jwtConfiguration.issuer,
+      });
 
-      //console.log(payload);
-      request[
-        REQUEST_TOKEN_PAYLOAD_KEY
-      ] = payload;
+      if (payload.tokenType === 'refresh') {
+        throw new UnauthorizedException('Use o access token nesta rota');
+      }
+
+      request[REQUEST_TOKEN_PAYLOAD_KEY] = payload;
       
     }catch(error){
       console.log(error);

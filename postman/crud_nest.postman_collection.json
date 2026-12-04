@@ -1,0 +1,192 @@
+{
+  "info": {
+    "name": "crud_nest",
+    "description": "Rotas da API local do crud_nest. Rode Login primeiro para gravar o token da coleção.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3000" },
+    { "key": "email", "value": "marina.costa@example.com" },
+    { "key": "password", "value": "senha123" },
+    { "key": "token", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "pessoaId", "value": "7" },
+    { "key": "outroId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.accessToken) {",
+                  "    pm.collectionVariables.set('token', json.accessToken);",
+                  "    if (json.refreshToken) pm.collectionVariables.set('refreshToken', json.refreshToken);",
+                  "    const payload = JSON.parse(atob(json.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));",
+                  "    if (payload.sub) pm.collectionVariables.set('pessoaId', String(payload.sub));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{base_url}}/auth",
+            "description": "Autentica e salva accessToken, refreshToken e pessoaId nas variáveis da coleção."
+          }
+        },
+        {
+          "name": "Refresh",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.accessToken) pm.collectionVariables.set('token', json.accessToken);",
+                  "if (json.refreshToken) pm.collectionVariables.set('refreshToken', json.refreshToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": "{{base_url}}/auth/refresh",
+            "description": "Troca o refresh token por um novo par de tokens. Rode Login antes."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pessoas",
+      "item": [
+        {
+          "name": "Criar pessoa",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Pessoa Nova\",\n  \"email\": \"pessoa.nova@example.com\",\n  \"password\": \"senha123\"\n}"
+            },
+            "url": "{{base_url}}/pessoas",
+            "description": "Cadastro público. Troque o e-mail se ele já existir."
+          }
+        },
+        {
+          "name": "Listar pessoas",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/pessoas",
+            "description": "Exige o token gerado em Login."
+          }
+        },
+        {
+          "name": "Buscar pessoa por id",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/pessoas/{{pessoaId}}"
+          }
+        },
+        {
+          "name": "Atualizar o próprio usuário",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Marina Costa\"\n}"
+            },
+            "url": "{{base_url}}/pessoas/{{pessoaId}}",
+            "description": "O id da URL precisa ser o sub do token. Resposta esperada: 200."
+          }
+        },
+        {
+          "name": "Atualizar outro usuário",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Nao deve mudar\"\n}"
+            },
+            "url": "{{base_url}}/pessoas/{{outroId}}",
+            "description": "Id diferente do token. Resposta esperada: 403."
+          }
+        },
+        {
+          "name": "Apagar outro usuário",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/pessoas/{{outroId}}",
+            "description": "Id diferente do token. Resposta esperada: 403."
+          }
+        },
+        {
+          "name": "Apagar o próprio usuário",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/pessoas/{{pessoaId}}",
+            "description": "Apaga o usuário do token. Use só quando quiser remover esse cadastro."
+          }
+        }
+      ]
+    }
+  ]
+}

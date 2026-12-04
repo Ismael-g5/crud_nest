@@ -18,7 +18,7 @@ export class PessoasService {
     @InjectRepository(Pessoa)
     private readonly pessoaRepository: Repository<Pessoa>,
     private readonly hashingService: HashingService,
-  ) {}
+  ) { }
 
   async create(createPessoaDto: CreatePessoaDto) {
     try {
@@ -94,6 +94,11 @@ export class PessoasService {
       throw new NotFoundException('Pessoa não encontrada');
     }
 
+
+    if (pessoa.id !== tokenPayload.sub) {
+      throw new ForbiddenException('Você não é essa pessoa')
+    }
+
     return this.pessoaRepository.save(pessoa);
   }
 
@@ -101,8 +106,14 @@ export class PessoasService {
     if (id !== tokenPayload.sub) {
       throw new ForbiddenException('Você só pode apagar o próprio usuário');
     }
-
     const pessoa = await this.findOne(id);
+    
+    if (pessoa.id !== tokenPayload.sub) {
+      throw new ForbiddenException('Você não é essa pessoa')
+    }
+
+
+
     return this.pessoaRepository.remove(pessoa);
   }
 }
