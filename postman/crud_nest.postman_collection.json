@@ -98,6 +98,35 @@
           }
         },
         {
+          "name": "Upload pictures",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "",
+                  "description": "Tipo File. Repita a chave files para cada imagem."
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{base_url}}/pessoas/upload-pictures",
+            "description": "Rode Login antes. POST, Authorization Bearer {{token}}, Body form-data. Todas as chaves se chamam files e o tipo é File. Até 10 imagens."
+          }
+        },
+        {
           "name": "Listar pessoas",
           "request": {
             "auth": {

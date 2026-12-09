@@ -7,7 +7,13 @@ import {
   Param,
   Delete,
   UseGuards,
+  UseInterceptors,
+  UploadedFiles,
+  ParseFilePipe,
+  MaxFileSizeValidator,
+  FileTypeValidator,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { PessoasService } from './pessoas.service';
 import { CreatePessoaDto } from './dto/create-pessoa.dto';
 import { UpdatePessoaDto } from './dto/update-pessoa.dto';
@@ -53,5 +59,29 @@ export class PessoasController {
     @TokenPayloadParam() tokenPayload: TokenPayloadDto,
   ) {
     return this.pessoasService.remove(+id, tokenPayload);
+  }
+
+  @UseGuards(AuthTokenGuard)
+  @UseInterceptors(FilesInterceptor('files', 10))
+  @Post('upload-pictures')
+  uploadPictures(
+    @UploadedFiles(
+      new ParseFilePipe({
+        fileIsRequired: true,
+        validators: [
+          new MaxFileSizeValidator({
+            maxSize: 2 * 1024 * 1024,
+            message: 'Cada imagem pode ter no máximo 2 MB',
+          }),
+          new FileTypeValidator({
+            fileType: /^image\/(jpeg|png|webp|gif)$/,
+          }),
+        ],
+      }),
+    )
+    files: Express.Multer.File[],
+    @TokenPayloadParam() tokenPayload: TokenPayloadDto,
+  ) {
+    return this.pessoasService.uploadPictures(files, tokenPayload);
   }
 }

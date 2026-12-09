@@ -17,6 +17,9 @@ export class Pessoa {
   @Column({length: 100})
   nome: string;
 
+  @Column({ type: 'json', nullable: true })
+  pictures?: string[];
+
   @CreateDateColumn()
   createdAt?: Date;
 
